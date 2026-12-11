@@ -84,7 +84,7 @@
   * Το νέο dashboard διαφέρει από αυτό της 13.6.5: η προβολή γράφου βρίσκεται πλέον μέσα στο Overview. Τα screenshots της 13.6.5 δεν αντιστοιχούν στο UI που παραδίδεται.
 * **Ανοιχτά σημεία:**
   * ~~**`Aspire.Hosting.Testing` με bundle**~~ **Κλείστηκε στις 21/11/2026** (βλ. Επαλήθευση 21/11/2026): το `Aspire.Hosting.Testing` συνεργάζεται με το AppHost της 17.0 χωρίς εφεδρεία. Ο επανέλεγχος με το πρώτο container resource (PostgreSQL) έγινε στις 11/12/2026 και πέρασε (βλ. [ADR 0009](0009-postgresql-database-role-per-service.md), Επαλήθευση 11/12/2026).
-  * **Patch της 17.0:** υιοθετείται μόλις κυκλοφορήσει, με το κριτήριο του 0007.
+  * ~~**Patch της 17.0**~~ **Κλείστηκε στις 11/12/2026** (βλ. Επαλήθευση 11/12/2026): το repo πέρασε στην 17.0.1, το πρώτο patch της 17.0, με το κριτήριο του 0007.
 * **Επαλήθευση (20/11/2026):**
   * Aspire CLI 17.0.0 (`17.0.0+2d325b13709752ba6d9a943635c5e2940a2530c0`) και `Aspire.ProjectTemplates` 17.0.0. Η σύγκριση των templates έδωσε τον πίνακα του τμήματος 5.
   * Στο `Aspire.Hosting.AppHost.props` του πακέτου: `AspireUseCliBundle` με προεπιλογή `true` για `.csproj` και `IsAspireHost` `true`. Στο `.targets`: ASPIRE013, `DnxPinned` με την έκδοση του πακέτου, όριο 120000 ms σε Dnx.
@@ -101,3 +101,10 @@
   * Συνέπεια του ίδιου `exclude`: ο τύπος `Projects.Evolve_AppHost` που δείχνουν το README και το template **δεν δημιουργείται** στο test project (ούτε αρχείο στο `obj` ούτε τύπος στο dll). Απόφαση: `public partial class Program;` στο τέλος του `AppHost.cs` και `DistributedApplicationTestingBuilder.CreateAsync<Program>()`, η υπογραφή που τεκμηριώνουν τα XML docs (*a type in the entry point assembly*). Απορρίφθηκαν: `InternalsVisibleTo` στο AppHost (το AppHost θα γνώριζε με όνομα το test project και θα άνοιγαν όλα τα `internal`), κλάση marker (νέο όνομα χωρίς νόημα, εκτός του γνωστού idiom του `WebApplicationFactory<Program>`), απευθείας `PackageReference` στο `Aspire.Hosting.AppHost` από το test project (τα targets θα αντιμετώπιζαν το test project ως AppHost).
   * `dotnet build` στη ρίζα με το `tests/Integration/Evolve.Integration.Tests` (ADR 0001): 0 warnings και 0 errors, χωρίς NU1109 ή ASPIRE013.
   * `dotnet test`: `Members_Api_Accepts_Requests_When_System_Starts` πέρασε σε περίπου 23 δευτερόλεπτα (εκκίνηση του AppHost, αναμονή του `members-api`, `GET /` με 200).
+* **Επαλήθευση (11/12/2026), patch 17.0.1:**
+  * Αλλαγή μόνο της `AspireVersion` σε `17.0.1` στο `Directory.Packages.props` και της εντολής προθέρμανσης στο README. Κανένα `.csproj` και κανένας κώδικας δεν άλλαξε.
+  * Release notes της 17.0.1: καμία αναφορά σε CVE. Σχετικές με το Evolve διορθώσεις: DCP από 0.27.3 σε 0.27.5 (container network tunnels), EF Core integrations της PostgreSQL σε Npgsql EF Core 10.0.4 για .NET 10 (αφορά το επόμενο βήμα), `dotnet test` με MTP σε test projects που αναφέρουν το `Aspire.Hosting.AppHost`. Η τελευταία δεν επηρέαζε το Evolve: λόγω του `exclude="Build,Analyzers"` (Επαλήθευση 21/11/2026) τα targets του `Aspire.Hosting.AppHost` δεν εφαρμόζονται στο test project.
+  * Προθέρμανση με `dnx --yes aspire.cli@17.0.1 -- --version`: `17.0.1+81f56a6b6c58135826723e0e84426b2c42efcfe6`, SDK 10.0.203.
+  * `dotnet build` στη ρίζα: επιτυχές, χωρίς warnings. Στα `project.assets.json` του AppHost και του integration test: `Aspire.Hosting`, `Aspire.Hosting.AppHost`, `Aspire.Hosting.Dotnet`, `Aspire.Hosting.PostgreSQL` (και `Aspire.Hosting.Testing` στο test) σε 17.0.1, `Npgsql` αμετάβλητο στην 8.0.3, κανένα μήνυμα NU από το NuGet audit.
+  * `dotnet test`: 2 πράσινα, integration σε 26,4 δευτερόλεπτα (25,4 με την 17.0.0).
+  * `dotnet run --project platform\Evolve.AppHost` (δρόμος `DnxPinned`, που το test δεν καλύπτει): dashboard στη θύρα 17039 με Version 17.0.1 στις ρυθμίσεις, χωρίς το banner νέας έκδοσης. `postgres`, `members-db`, `members-db-connection`, `members-db-password` σε Running, `members-api` Running και Healthy, `ConnectionStrings__members-db` με `Username=members`.
