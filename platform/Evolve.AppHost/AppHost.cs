@@ -1,10 +1,33 @@
 var builder = DistributedApplication.CreateBuilder(args);
+
 var postgres = builder.AddPostgres("postgres");
-var membersDb = postgres.AddDatabase("members-db", databaseName: "members");
+
+var membersDbPassword = builder.AddParameter(
+    "members-db-password",
+    new GenerateParameterDefault { MinLength = 32, Special = false },
+    secret: true,
+    persist: true);
+
+var membersPassword = await membersDbPassword.Resource.GetValueAsync(CancellationToken.None);
+
+var membersDb = postgres.AddDatabase("members-db", databaseName: "members")
+    .WithCreationScript($"""
+                         BEGIN;
+                         CREATE ROLE members LOGIN PASSWORD '{membersPassword}';
+                         COMMIT;
+                         CREATE DATABASE members OWNER members;
+                         REVOKE CONNECT, TEMPORARY ON DATABASE members FROM PUBLIC;
+                         """);
+
+var membersDbConnection = builder.AddConnectionString(
+    "members-db-connection",
+    ReferenceExpression.Create(
+        $"Host={postgres.Resource.Host};Port={postgres.Resource.Port};" +
+        $"Username=members;Password={membersDbPassword.Resource};Database=members;"));
 
 builder.AddDotnetProject("members-api", "../../services/Members/Evolve.Members.Api/Evolve.Members.Api.csproj")
     .WithHttpEndpoint()
-    .WithReference(membersDb)
+    .WithReference(membersDbConnection, connectionName: "members-db")
     .WaitFor(membersDb);
 
 builder.Build().Run();
