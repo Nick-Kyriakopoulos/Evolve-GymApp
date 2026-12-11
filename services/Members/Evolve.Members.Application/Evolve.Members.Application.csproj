@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Evolve.Members.Domain\Evolve.Members.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
