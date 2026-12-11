@@ -19,6 +19,10 @@ dotnet exec "C:\Program Files\dotnet\sdk\10.0.203\dotnet.dll" dnx --yes aspire.c
 
 The SDK folder must match `global.json` and the `aspire.cli` version must match `AspireVersion`. Update this command whenever either is upgraded. The CLI ships as a small `aspire.cli` package plus a platform specific one (for example `aspire.cli.win-x64`), so the warm up is needed once per machine and per platform, including CI runners. Background: [ADR 0007](docs/adr/0007-aspire-apphost-pinning-cli-servicedefaults.md), [ADR 0008](docs/adr/0008-aspire-17-apphost-as-package.md).
 
+### Prerequisites
+
+Docker must be running: the AppHost starts PostgreSQL as a container. Each service connects with its own database role, not the `postgres` superuser. The role passwords are generated on the first run and stored in the AppHost user secrets, so nothing secret is committed. Background: [ADR 0009](docs/adr/0009-postgresql-database-role-per-service.md).
+
 ### Start
 
 ```powershell
