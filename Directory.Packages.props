@@ -10,7 +10,7 @@
 
   <PropertyGroup>
     <!-- Κοινή έκδοση για όλα τα πακέτα Aspire.*, που αναβαθμίζονται πάντα μαζί. Με AspireCliInvocationMode=DnxPinned στο AppHost, η ίδια τιμή ορίζει και την έκδοση του aspire.cli που τρέχει το dotnet run -->
-    <AspireVersion>17.0.0</AspireVersion>
+    <AspireVersion>17.0.1</AspireVersion>
   </PropertyGroup>
 
   <ItemGroup>
