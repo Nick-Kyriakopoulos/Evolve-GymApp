@@ -38,7 +38,7 @@
 
 Τέσσερις κανόνες εξαρτήσεων, ρητά ανοιχτοί σε αναθεώρηση:
 
-1. Μόνο το layer Api ενός service (ADR 0002) αναφέρει το ServiceDefaults. Επανεξέταση στο πρώτο service με βάση. **Η επανεξέταση έγινε στις 11/12/2026 ([ADR 0010](0010-aspire-client-integrations-in-infrastructure.md)): ο κανόνας ισχύει χωρίς αλλαγή.**
+1. Μόνο το layer Api ενός service (ADR 0002) αναφέρει το ServiceDefaults. Επανεξέταση στο πρώτο service με βάση. **Η επανεξέταση έγινε στις 11/12/2026 ([ADR 0010](0010-aspire-client-integrations-in-infrastructure.md)): ο κανόνας ισχύει χωρίς αλλαγή.** **Επέκταση στις 15/12/2026 ([ADR 0013](0013-database-naming-and-migration-worker.md)):** το αναφέρει και το MigrationService, που είναι κι αυτό εκτελέσιμο πρόγραμμα. Application, Domain και Infrastructure εξακολουθούν να μην το αναφέρουν.
 2. Το ServiceDefaults είναι το μόνο project του `platform/` που επιτρέπεται να αναφέρεται από service. Επανεξέταση αν το Realtime χρειαστεί κάτι κοινό.
 3. Το ServiceDefaults δεν αναφέρει κανένα project και δεν περιέχει domain, contracts ή κοινά DTOs (Data Transfer Objects). Επανεξέταση στο πρώτο event.
 4. Το AppHost αναφέρει τα Api projects, το Gateway και το Realtime.

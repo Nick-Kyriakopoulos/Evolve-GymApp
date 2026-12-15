@@ -35,7 +35,10 @@ builder.AddNpgsqlDbContext<TContext>(string connectionName, configureSettings, c
 * **Το Infrastructure δίνει μία μέθοδο εισόδου:** `AddMembersInfrastructure(this IHostApplicationBuilder builder)`. Μέσα της γίνεται η καταχώρηση του `DbContext` με το όνομα σύνδεσης `"members-db"`. Το όνομα είναι το συμβόλαιο με το AppHost (`connectionName` του ADR 0009) και γράφεται μόνο εκεί.
 * **Το Api παραμένει composition root:** το `Program.cs` καλεί `AddServiceDefaults()` και μετά `AddMembersInfrastructure()`. Δεν αναφέρει πακέτα της βάσης.
 * **Ο κανόνας 1 του ADR 0007 ισχύει χωρίς αλλαγή.** Το client integration δεν χρειάζεται το ServiceDefaults: καταχωρεί μόνο του health check, tracing και metrics, και αυτά προστίθενται στις ίδιες ρυθμίσεις OpenTelemetry και health checks που ορίζει το ServiceDefaults στο Api. Το Infrastructure δεν αναφέρει το ServiceDefaults.
-* **Αναβάλλονται στο βήμα του `DbContext` (ADR 0002, πρώτη migration):** η επιλογή ανάμεσα σε `AddNpgsqlDbContext` και `AddDbContext` με `EnrichNpgsqlDbContext`, και η ρύθμιση του retry σε σχέση με τα transactions της pessimistic στρατηγικής και του WolverineFx.
+* **Καταχώρηση και retry (προσθήκη 15 Δεκεμβρίου 2026, με το πρώτο `DbContext`):** `AddDbContext` με `UseNpgsql` και μετά `EnrichNpgsqlDbContext` με `DisableRetry = true`. Το `AddMembersInfrastructure` διαβάζει το `ConnectionStrings:members-db` και σταματά την εκκίνηση με σαφές μήνυμα αν λείπει. Το retry δεν γίνεται στον EF Core, για τρεις λόγους:
+  * Με ενεργό retry ο EF Core δεν δέχεται transaction που ανοίγει ο κώδικας με `BeginTransaction`, εκτός αν όλη η εργασία τυλιχτεί σε execution strategy. Η pessimistic στρατηγική χρειάζεται τέτοιο transaction.
+  * Ο Npgsql θεωρεί παροδικά και τα deadlocks. Κρυφές επαναλήψεις θα αλλοίωναν τη σύγκριση των δύο στρατηγικών ταυτοχρονισμού.
+  * Το WolverineFx έχει δική του μέθοδο καταχώρησης (`AddDbContextWithWolverineIntegration`), που μπορεί να πάρει τη θέση του `AddDbContext`, και δικό του retry για ολόκληρο το μήνυμα.
 
 ## Εναλλακτικές που εξετάστηκαν
 
@@ -43,6 +46,9 @@ builder.AddNpgsqlDbContext<TContext>(string connectionName, configureSettings, c
 * **Μοιρασμένη ρύθμιση:** `AddDbContext` στο Infrastructure και `EnrichNpgsqlDbContext` στο Api. Απορρίφθηκε. Η ρύθμιση της ίδιας σύνδεσης χωρίζεται σε δύο layers, και το retry (σημείο 4) ορίζεται μακριά από τον κώδικα που επηρεάζει.
 * **Reference του Infrastructure στο ServiceDefaults:** απορρίφθηκε. Δεν χρειάζεται, γιατί το client integration είναι αυτόνομο. Θα έφερνε στο Infrastructure όλες τις εξαρτήσεις του ServiceDefaults (service discovery, resilience των `HttpClient`) και θα καταργούσε τον κανόνα 1 χωρίς λόγο.
 * **Χωρίς client integration, μόνο ο EF Core provider:** απορρίφθηκε. Health check, tracing και metrics του Npgsql θα γράφονταν με το χέρι, με τον ίδιο κώδικα που ήδη συντηρεί το Aspire.
+
+* **`AddNpgsqlDbContext` (προσθήκη 15 Δεκεμβρίου 2026):** απορρίφθηκε. Είναι μία γραμμή, αλλά την καταχώρηση την κάνει το Aspire, άρα δεν συνδυάζεται με τη μέθοδο καταχώρησης του WolverineFx.
+* **`AddDbContext` με `EnrichNpgsqlDbContext` και ενεργό retry (προσθήκη 15 Δεκεμβρίου 2026):** απορρίφθηκε για τους λόγους της απόφασης.
 
 ## Συνέπειες
 
@@ -54,9 +60,11 @@ builder.AddNpgsqlDbContext<TContext>(string connectionName, configureSettings, c
 * **Αρνητικές:**
   * Το Infrastructure εξαρτάται από πακέτο `Aspire.*` και από το `IHostApplicationBuilder`. Ένα πρόγραμμα που θέλει το `DbContext` χωρίς host (π.χ. εργαλείο migrations) χρειάζεται είτε host είτε δική του καταχώρηση.
   * Το πακέτο φέρνει transitive εξαρτήσεις (`Microsoft.Extensions.*`, `Npgsql.EntityFrameworkCore.PostgreSQL`, `Npgsql.OpenTelemetry`, `OpenTelemetry.Extensions.Hosting`) που με το transitive pinning του ADR 0005 αλληλεπιδρούν με τα υπάρχοντα `PackageVersion`.
+  * Μέχρι να μπει το WolverineFx, μια παροδική διακοπή της σύνδεσης με τη βάση δίνει 500 αντί να ξαναδοκιμαστεί. Τα endpoints που δεν θα περνούν από το WolverineFx χρειάζονται ξανά απόφαση.
   * Κάθε νέο service επαναλαμβάνει τη μέθοδο `Add<Service>Infrastructure`. Η επανάληψη είναι σκόπιμη: κάθε service έχει δική του βάση και δικό του όνομα σύνδεσης.
 * **Ανοιχτά σημεία:**
-  * **`AddNpgsqlDbContext` ή `AddDbContext` με `EnrichNpgsqlDbContext`, και retry:** στο βήμα του `DbContext`.
+  * ~~**`AddNpgsqlDbContext` ή `AddDbContext` με `EnrichNpgsqlDbContext`, και retry**~~ **Κλείστηκε στις 15/12/2026** (βλ. Απόφαση).
+  * **Retry με το WolverineFx:** ρύθμιση και επαλήθευση μαζί με το outbox.
   * **Έκθεση του health check της βάσης:** το client integration καταχωρεί το health check, αλλά η έκθεσή του γίνεται από το `MapDefaultEndpoints`, που δηλώνει τα `/health` και `/alive` μόνο σε Development (ADR 0007, ανοιχτό σημείο «Health endpoints»). Στις 11/12/2026 το `members-api` ξεκίνησε τοπικά με `Hosting environment: Production`, γιατί το project δεν έχει `Properties/launchSettings.json`. Τα endpoints επομένως δεν υπάρχουν ούτε τοπικά. Χρειάζεται απόφαση για το περιβάλλον του service στο run mode.
   * ~~**Επαλήθευση του restore**~~ **Κλείστηκε στις 11/12/2026** (βλ. Επαλήθευση 11/12/2026).
 * **Επαλήθευση (11/12/2026), projects Application και Infrastructure:**

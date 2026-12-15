@@ -25,6 +25,8 @@
 
 ### 2. Ένας ρόλος ανά service, ιδιοκτήτης της βάσης του
 
+**Αναθεωρήθηκε στις 15/12/2026 από το [ADR 0013](0013-database-naming-and-migration-worker.md):** δύο ρόλοι ανά service. Ιδιοκτήτης της βάσης είναι ο `members_migrator`, που τρέχει τις migrations. Ο `members` του Api διαβάζει και γράφει μόνο δεδομένα. Το κείμενο που ακολουθεί περιγράφει την αρχική απόφαση.
+
 Η βάση δημιουργείται με `WithCreationScript`:
 
 ```sql
@@ -105,7 +107,7 @@ Classes, Court και Academy ακολουθούν το ίδιο σχήμα (`<s
 * **Ανοιχτά σημεία:**
   * **Test σύνδεσης:** στο πρώτο endpoint που διαβάζει από τη βάση. Σήμερα το integration test αποδεικνύει ότι το σύστημα ξεκινά με τη βάση, **όχι** ότι ο ρόλος `members` συνδέεται.
   * **Test απομόνωσης:** με τη βάση του Classes (ο `members` δεν συνδέεται στη `classes`).
-  * **Δύο ρόλοι ανά service:** με την απόφαση για τις migrations.
+  * ~~**Δύο ρόλοι ανά service**~~ **Κλείστηκε στις 15/12/2026** (ADR 0013).
   * **`REVOKE CONNECT ON DATABASE postgres FROM PUBLIC`:** να εξεταστεί μαζί με το Classes.
   * **Deployment:** πώς φτάνει το connection string κάθε service εκτός run mode. Ξεχωριστό ADR.
 * **Επαλήθευση (21/11/2026), PostgreSQL με τον superuser (ενδιάμεση κατάσταση, commit `717d6b5`):**

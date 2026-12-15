@@ -21,10 +21,23 @@ The SDK folder must match `global.json` and the `aspire.cli` version must match 
 
 ### Prerequisites
 
-Docker must be running: the AppHost starts PostgreSQL as a container. Each service connects with its own database role, not the `postgres` superuser. The role passwords are generated on the first run and stored in the AppHost user secrets, so nothing secret is committed. Background: [ADR 0009](docs/adr/0009-postgresql-database-role-per-service.md).
+Docker must be running: the AppHost starts PostgreSQL as a container. Each service has two database roles instead of the `postgres` superuser: the API role only reads and writes data, the migrator role owns the tables. The role passwords are generated on the first run and stored in the AppHost user secrets, so nothing secret is committed. Background: [ADR 0009](docs/adr/0009-postgresql-database-role-per-service.md), [ADR 0013](docs/adr/0013-database-naming-and-migration-worker.md).
 
 ### Start
 
 ```powershell
 dotnet run --project platform\Evolve.AppHost
 ```
+
+## Database migrations
+
+Each service has a `MigrationService` that applies pending migrations and exits. The AppHost runs it before the API, so there is no manual `database update`.
+
+To add a migration after a model change (Members as the example, from the repo root):
+
+```powershell
+dotnet tool restore
+dotnet ef migrations add <Name> --project services/Members/Evolve.Members.Infrastructure --startup-project services/Members/Evolve.Members.MigrationService --output-dir Persistence/Migrations -- "--ConnectionStrings:members-db=Host=localhost"
+```
+
+The connection string is a placeholder: the tool needs a value to start, but `migrations add` does not connect to a database. Background: [ADR 0013](docs/adr/0013-database-naming-and-migration-worker.md).

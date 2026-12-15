@@ -49,6 +49,8 @@ Evolve.Members.Domain/
 
 Το όνομα του φακέλου ταιριάζει με τον φάκελο λειτουργίας στο Application (`Members/RegisterMember/`), για εύκολη πλοήγηση ανάμεσα στα layers. Απορρίφθηκαν: όλα στη ρίζα του project (η μετακίνηση όταν προστεθούν entities αλλάζει namespaces) και φάκελοι ανά τεχνικό ρόλο (`Entities/`, `ValueObjects/`), για τον ίδιο λόγο που απορρίφθηκαν στο Application.
 
+Μέσα στο Infrastructure ο κώδικας οργανώνεται **ανά εξωτερικό σύστημα** (προσθήκη 15 Δεκεμβρίου 2026, με το πρώτο `DbContext`). Ο φάκελος `Persistence/` κρατά ό,τι αφορά τη βάση: το `DbContext`, τις διαμορφώσεις των entities και τις migrations. Στη ρίζα μένει μόνο η μέθοδος `Add<Service>Infrastructure` του [ADR 0010](0010-aspire-client-integrations-in-infrastructure.md). Το κριτήριο είναι το ίδιο με το Application, μαζί ό,τι αλλάζει μαζί: μια νέα στήλη αλλάζει τη διαμόρφωση και προσθέτει migration. Απορρίφθηκε η τοποθέτηση όλων στη ρίζα, γιατί η μετακίνηση όταν προστεθούν WolverineFx και Keycloak θα άλλαζε namespaces που οι migrations έχουν ήδη γραμμένα.
+
 ### Πρόσβαση σε δεδομένα
 
 Το Application ορίζει ένα interface για το DbContext κάθε service (π.χ. `IClassesDbContext`) με τα `DbSet` και το `SaveChangesAsync`. Το Infrastructure το υλοποιεί με το πραγματικό DbContext. Τα handlers χρησιμοποιούν απευθείας LINQ πάνω στα `DbSet`, χωρίς repositories. Το Application εξαρτάται από το πακέτο του EF Core, όχι από τον PostgreSQL provider. Το Domain μένει χωρίς καμία εξάρτηση από το EF Core.
