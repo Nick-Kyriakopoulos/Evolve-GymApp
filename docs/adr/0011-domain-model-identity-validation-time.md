@@ -21,8 +21,13 @@
 
 ### Απόρριψη: `DomainException` ανά service
 
-* Ο Domain κάθε service ορίζει μία κλάση `DomainException`. Κάθε παραβίαση κανόνα του domain πετά αυτήν, με μήνυμα που περιγράφει τον κανόνα.
-* Στο Api ένας κεντρικός `IExceptionHandler` μετατρέπει το `DomainException` σε 400 με ProblemDetails (RFC 9457). Κάθε άλλο exception μένει 500.
+* Ο Domain κάθε service ορίζει μία κλάση `DomainException`. Κάθε παραβίαση κανόνα του domain πετά αυτήν, με **σταθερό κωδικό** του κανόνα (π.χ. `Member.DateOfBirthInFuture`) και **αγγλικό μήνυμα** για developers και logs.
+* Μορφή: `public sealed class DomainException(string code, string message) : Exception(message)` με property `public string Code { get; } = code;`, στη ρίζα του project Domain του service. Ένας μόνο constructor με υποχρεωτικό κωδικό και μήνυμα, ώστε ο compiler να μην επιτρέπει exception χωρίς ταυτότητα και περιγραφή του κανόνα. Το `sealed` εξασφαλίζει ότι ο `IExceptionHandler` ελέγχει έναν μόνο τύπο. Primary constructor σύμφωνα με το `csharp_style_prefer_primary_constructors` του `.editorconfig`.
+* Στο Api ένας κεντρικός `IExceptionHandler` μετατρέπει το `DomainException` σε 400 με ProblemDetails (RFC 9457): ο κωδικός μπαίνει ως extension member `code`, το μήνυμα στο `detail`. Κάθε άλλο exception μένει 500.
+* Ο κωδικός είναι το συμβόλαιο με το frontend: η React εφαρμογή τον μεταφράζει σε ελληνικό κείμενο για τη γραμματεία. Η διατύπωση του μηνύματος μπορεί να αλλάξει, ο κωδικός όχι. Τα unit tests ελέγχουν τον κωδικό.
+* Μορφή κωδικού: `<Entity>.<Κανόνας>` σε PascalCase, π.χ. `Member.DateOfBirthInFuture`. Διαβάζεται χωρίς πίνακα, ακολουθεί τη σύμβαση ονομασίας της C#, και το πρόθεμα της entity αποφεύγει συγκρούσεις ανάμεσα σε services. Απορρίφθηκαν: πεζά με τελείες και `_` (`member.date_of_birth_in_future`), δεύτερη σύμβαση χωρίς όφελος σε backend που είναι όλο .NET, και αριθμητικοί κωδικοί (`MEM-004`), που δεν διαβάζονται χωρίς πίνακα.
+* Κωδικοί εξωτερικών συστημάτων (π.χ. ενός payment provider) δεν φτάνουν ποτέ αυτούσιοι στο frontend: το service που μιλά με το εξωτερικό σύστημα τους μεταφράζει σε δικούς του κωδικούς της ίδιας μορφής.
+* Οι κωδικοί ορίζονται μία φορά, ως σταθερές σε nested static class `ErrorCodes` της entity που τους πετά (π.χ. `Member.ErrorCodes.DateOfBirthInFuture`). Το `throw` και τα tests χρησιμοποιούν τη σταθερά, άρα ο compiler πιάνει κάθε λάθος ονόματος. Απορρίφθηκαν: literal στο `throw` και στα tests (δύο αντίγραφα, χωρίς έλεγχο από τον compiler) και ξεχωριστό αρχείο με μεθόδους που επιστρέφουν έτοιμο exception (ένα αρχείο και μία μέθοδος ανά κανόνα).
 * Ο έλεγχος εισόδου του Api (μορφή, πεδία που λείπουν) παραμένει και γίνεται πριν από τον Domain. Το `DomainException` είναι η τελευταία γραμμή άμυνας για τους κανόνες του domain. Ο τρόπος του ελέγχου εισόδου αποφασίζεται στο πρώτο endpoint που δέχεται δεδομένα.
 
 ### Χρόνος: ο Domain δέχεται το «σήμερα» ως παράμετρο
@@ -36,12 +41,21 @@
 Λεπτό μοντέλο για το walking skeleton: `Id`, `FirstName`, `LastName`, `DateOfBirth`. Κανόνες:
 
 1. `FirstName` και `LastName` υποχρεωτικά, με trim, τουλάχιστον 1 χαρακτήρας μετά το trim.
-2. `FirstName` και `LastName` το πολύ 100 χαρακτήρες μετά το trim. Το ίδιο όριο γίνεται μήκος στήλης στη migration.
+2. `FirstName` και `LastName` το πολύ 100 χαρακτήρες μετά το trim. Το όριο ορίζεται μία φορά, ως `public const int NameMaxLength = 100;` στο `Member`, και η διαμόρφωση του EF Core το διαβάζει (`HasMaxLength(Member.NameMaxLength)`), άρα γίνεται μήκος στήλης στη migration χωρίς δεύτερο literal. Έτσι ο Domain δεν μπορεί να δεχτεί όνομα που η βάση θα απέρριπτε με 500. Απορρίφθηκαν: ο αριθμός γραμμένος σε δύο σημεία (ο συγχρονισμός στηρίζεται στη μνήμη) και ξεχωριστή κλάση σταθερών (ένα αρχείο για έναν αριθμό).
 3. `DateOfBirth` τύπου `DateOnly`.
 4. `DateOfBirth` όχι μεταγενέστερη από το `today`.
 5. `DateOfBirth` όχι παλαιότερη από 120 χρόνια πριν από το `today`.
 
-Σκόπιμα **χωρίς** ελάχιστη ηλικία (οι λογαριασμοί παιδιών της απόφασης 4.1 είναι μέλη, και οι ηλικιακοί περιορισμοί ανήκουν σε Classes και Academy) και **χωρίς** περιορισμό χαρακτήρων στα ονόματα (θα απέρριπτε ονόματα με απόστροφο, παύλα ή τόνους). Γονείς, παιδιά και σύνδεση με το Keycloak προστίθενται σε επόμενη migration.
+Κωδικοί: `Member.FirstNameRequired`, `Member.LastNameRequired` (κανόνας 1), `Member.FirstNameTooLong`, `Member.LastNameTooLong` (κανόνας 2), `Member.DateOfBirthInFuture` (κανόνας 4), `Member.DateOfBirthTooOld` (κανόνας 5). Χωριστός κωδικός ανά όνομα, ώστε το frontend να δείχνει το σφάλμα στο σωστό πεδίο. Ο κανόνας 3 είναι ο τύπος και τον ελέγχει ο compiler.
+
+Αρχικά σκόπιμα **χωρίς** ελάχιστη ηλικία. **Αναθεωρήθηκε στις 15/12/2026** από το [ADR 0012](0012-child-accounts-as-members-with-guardian.md): ελάχιστη ηλικία 7 για κάθε μέλος, αυτόνομη εγγραφή από 15, παιδί από κηδεμόνα 7 έως 17. Οι ηλικιακοί περιορισμοί των τμημάτων και των ομάδων παραμένουν σε Classes και Academy. Επίσης σκόπιμα **χωρίς** περιορισμό χαρακτήρων στα ονόματα (θα απέρριπτε ονόματα με απόστροφο, παύλα ή τόνους). Γονείς, παιδιά και σύνδεση με το Keycloak προστίθενται σε επόμενη migration.
+
+#### Δημιουργία νέου και ανάκτηση υπάρχοντος
+
+* **Νέο μέλος:** `public static Member Create(string firstName, string lastName, DateOnly dateOfBirth, DateOnly today)`. Κάνει trim, ελέγχει τους πέντε κανόνες, δημιουργεί το `Id` με `Guid.CreateVersion7()` και καλεί τον private constructor. Είναι η μόνη public πόρτα δημιουργίας.
+* **Ανάκτηση από τη βάση:** `private Member(Guid id, string firstName, string lastName, DateOnly dateOfBirth)`, που μόνο αναθέτει τιμές. Ο EF Core τον χρησιμοποιεί με constructor binding (ονόματα και τύποι παραμέτρων ίδια με των properties, επιτρέπεται private). Τα properties έχουν `private set`, ώστε ο EF Core να τα θεωρεί read-write.
+* **Οι κανόνες δεν ξαναελέγχονται στην ανάκτηση.** Ισχύουν τη στιγμή της δημιουργίας. Παράδειγμα: μέλος γεννημένο το 1907 εγγράφεται το 2026 (119 ετών, έγκυρο). Αν ο κανόνας 5 ελεγχόταν σε κάθε φόρτωση, το 2028 το ίδιο μέλος θα απορριπτόταν απλώς επειδή διαβάστηκε.
+* **Εναλλακτικές που απορρίφθηκαν:** (α) public constructor με `today` και `private Member()` χωρίς παραμέτρους: με το `Nullable` ενεργό δίνει CS8618 για τα ονόματα και απαιτεί `= null!`. (β) Public constructor με `today` και τον ίδιο private constructor: ο έλεγχος θα έπρεπε να γίνει μέσα στις παραμέτρους του `: this(...)` με βοηθητικές μεθόδους, κάτι δυσανάγνωστο.
 
 ## Εναλλακτικές που εξετάστηκαν
 
@@ -55,6 +69,10 @@
 
 * **Γενικά exceptions του .NET (`ArgumentException`):** απορρίφθηκε. Το Api δεν μπορεί να ξεχωρίσει την παραβίαση κανόνα από ένα bug με το ίδιο exception.
 * **Result pattern (`Result<Member>`, π.χ. ErrorOr):** απορρίφθηκε. Κάθε κλήση χρειάζεται έλεγχο αποτελέσματος σε όλα τα layers. Επιπλέον, η transactional middleware του WolverineFx κάνει rollback όταν ο handler πετά exception: με Result ο handler επιστρέφει κανονικά, και η ακύρωση του transaction (μαζί με το event του outbox) θα έπρεπε να γίνεται με το χέρι σε κάθε σημείο.
+* **Οι τρεις τυπικοί constructors ενός exception (`()`, `(string)`, `(string, Exception)`), όπως ζητά ο κανόνας CA1032:** απορρίφθηκε. Ο κενός constructor επιτρέπει 400 χωρίς εξήγηση, και ο Domain δεν τυλίγει άλλα exceptions, αφού δεν μιλά με βάση ή δίκτυο. Το CA1032 δεν ενεργοποιείται στο `latest-recommended` (βλ. Επαλήθευση 12/12/2026), άρα δεν χρειάζεται καταστολή.
+* **Ιεραρχία exceptions ανά κανόνα (π.χ. `InvalidNameException`):** απορρίφθηκε. Πολλές κλάσεις για λίγους κανόνες, και ο `IExceptionHandler` θα έπρεπε να γνωρίζει την ιεραρχία. Τον ρόλο του τύπου τον παίζει ο κωδικός.
+* **Ελληνικό κείμενο στον Domain, που το frontend δείχνει όπως είναι:** απορρίφθηκε. Ο Domain θα όριζε κείμενο UI, τα logs θα ήταν στα ελληνικά, και τα tests θα έσπαγαν με κάθε αλλαγή διατύπωσης.
+* **Αγγλικό κείμενο χωρίς κωδικό:** απορρίφθηκε. Το frontend δεν μπορεί να δείξει ελληνικό μήνυμα χωρίς να αναλύει αγγλικό κείμενο.
 * **Κοινό `DomainException` σε κοινό project:** απορρίφθηκε λόγω του κανόνα 3 του ADR 0007 (κανένας κοινός κώδικας domain). Μία μικρή κλάση ανά service.
 
 **Χρόνος:**
@@ -73,9 +91,11 @@
 * **Αρνητικές:**
   * Τα κλειδιά είναι 16 bytes αντί για 4 και δεν διαβάζονται εύκολα από άνθρωπο.
   * Ο καλών κάθε μεθόδου με `today` πρέπει να περνά το σωστό «σήμερα». Ο compiler επιβάλλει να περάσει κάποια τιμή, όχι τη σωστή.
-  * Ο EF Core δεν μπορεί να χρησιμοποιήσει constructor με παράμετρο που δεν αντιστοιχεί σε property (`today`). Το `Member` χρειάζεται επομένως και δεύτερο constructor για τον EF Core. Η μορφή του αποφασίζεται μαζί με τον κώδικα.
-  * Το όριο των 100 χαρακτήρων γράφεται σε δύο σημεία (Domain και διαμόρφωση του EF Core). Ο τρόπος να μένουν συγχρονισμένα αποφασίζεται μαζί με τη migration.
+  * Ο EF Core δεν μπορεί να χρησιμοποιήσει constructor με παράμετρο που δεν αντιστοιχεί σε property (`today`). Γι' αυτό η δημιουργία νέου μέλους γίνεται από static factory και η ανάκτηση από τη βάση από private constructor (βλ. «Δημιουργία νέου και ανάκτηση υπάρχοντος»).
+  * Το `Member` εκθέτει public τη σταθερά `NameMaxLength`, που αφορά και την αποθήκευση. Το `const` αντιγράφεται στο dll του Infrastructure κατά το build, κάτι ακίνδυνο όσο το solution χτίζεται ολόκληρο.
 * **Ανοιχτά σημεία:**
   * Ρύθμιση της ζώνης ώρας του γυμναστηρίου: με το πρώτο handler που δημιουργεί μέλος.
   * Τρόπος ελέγχου εισόδου στο Api: στο πρώτο endpoint που δέχεται δεδομένα.
   * Ο `IExceptionHandler` για το `DomainException`: στο πρώτο endpoint που μπορεί να το προκαλέσει.
+* **Επαλήθευση (12/12/2026), `DomainException` του Members:**
+  * `dotnet build` του `Evolve.Members.Domain` με `AnalysisLevel` `latest-recommended` και warnings ως errors: επιτυχές, χωρίς warnings. Το CA1032 δεν ενεργοποιείται για exception με έναν μόνο constructor.

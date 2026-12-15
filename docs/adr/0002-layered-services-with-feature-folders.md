@@ -38,6 +38,17 @@ Evolve.Classes.Application/
 
 Ο Domain κρατά πραγματικά τους κανόνες: για παράδειγμα, η entity του τμήματος αρνείται εγγραφή πάνω από τη χωρητικότητα. Τα handlers συντονίζουν, δεν αποφασίζουν.
 
+Μέσα στο Domain ο κώδικας οργανώνεται **ανά aggregate** (προσθήκη 12 Δεκεμβρίου 2026, με το πρώτο αρχείο κώδικα): κάθε aggregate έχει δικό του φάκελο, με την κύρια entity και τα δικά του value objects ή enums. Ό,τι χρησιμοποιούν όλα τα aggregates του service (π.χ. το `DomainException` του [ADR 0011](0011-domain-model-identity-validation-time.md)) μένει στη ρίζα. Το namespace ακολουθεί τον φάκελο:
+
+```
+Evolve.Members.Domain/
+  DomainException.cs        (namespace Evolve.Members.Domain)
+  Members/
+    Member.cs               (namespace Evolve.Members.Domain.Members)
+```
+
+Το όνομα του φακέλου ταιριάζει με τον φάκελο λειτουργίας στο Application (`Members/RegisterMember/`), για εύκολη πλοήγηση ανάμεσα στα layers. Απορρίφθηκαν: όλα στη ρίζα του project (η μετακίνηση όταν προστεθούν entities αλλάζει namespaces) και φάκελοι ανά τεχνικό ρόλο (`Entities/`, `ValueObjects/`), για τον ίδιο λόγο που απορρίφθηκαν στο Application.
+
 ### Πρόσβαση σε δεδομένα
 
 Το Application ορίζει ένα interface για το DbContext κάθε service (π.χ. `IClassesDbContext`) με τα `DbSet` και το `SaveChangesAsync`. Το Infrastructure το υλοποιεί με το πραγματικό DbContext. Τα handlers χρησιμοποιούν απευθείας LINQ πάνω στα `DbSet`, χωρίς repositories. Το Application εξαρτάται από το πακέτο του EF Core, όχι από τον PostgreSQL provider. Το Domain μένει χωρίς καμία εξάρτηση από το EF Core.
