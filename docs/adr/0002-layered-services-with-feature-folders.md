@@ -38,6 +38,13 @@ Evolve.Classes.Application/
 
 Ο Domain κρατά πραγματικά τους κανόνες: για παράδειγμα, η entity του τμήματος αρνείται εγγραφή πάνω από τη χωρητικότητα. Τα handlers συντονίζουν, δεν αποφασίζουν.
 
+**Μορφή των handlers** (προσθήκη 15 Δεκεμβρίου 2026, με τα πρώτα endpoints). Κάθε λειτουργία έχει ένα record με την είσοδο (`GetMemberQuery` όταν μόνο διαβάζει, `RegisterMemberCommand` όταν αλλάζει δεδομένα) και μία κλάση `<Λειτουργία>Handler` με μέθοδο `HandleAsync`, που παίρνει τις εξαρτήσεις της στον constructor. Το endpoint καλεί τον handler απευθείας. Τα ονόματα ακολουθούν τη σύμβαση του WolverineFx, ώστε αργότερα να αλλάξει μόνο ποιος καλεί τον handler. Η κατάληξη `Query` ή `Command` αποφεύγει τη σύγκρουση με το namespace του φακέλου (`GetMember`). Ο handler δεν γνωρίζει HTTP: επιστρέφει `null` όταν δεν βρει το μέλος, και το Api το κάνει 404. Απορρίφθηκαν:
+
+* **Static μέθοδος με τις εξαρτήσεις ως παραμέτρους:** χωρίς WolverineFx, το endpoint θα έπρεπε να ζητά το ίδιο το `DbContext` και να το περνά στον handler. Γλιτώνει τη δημιουργία ενός αντικειμένου ανά κλήση, κέρδος αμελητέο δίπλα σε ένα query.
+* **WolverineFx από το πρώτο endpoint:** η ανάγνωση δεν στέλνει event, άρα θα πρόσθετε framework χωρίς όφελος ακόμα.
+
+Κόστος: κάθε handler δηλώνεται στο DI (Dependency Injection) με μία γραμμή στο `Add<Service>Application`. Αν ξεχαστεί, το λάθος φαίνεται στην εκτέλεση και όχι στο build.
+
 Μέσα στο Domain ο κώδικας οργανώνεται **ανά aggregate** (προσθήκη 12 Δεκεμβρίου 2026, με το πρώτο αρχείο κώδικα): κάθε aggregate έχει δικό του φάκελο, με την κύρια entity και τα δικά του value objects ή enums. Ό,τι χρησιμοποιούν όλα τα aggregates του service (π.χ. το `DomainException` του [ADR 0011](0011-domain-model-identity-validation-time.md)) μένει στη ρίζα. Το namespace ακολουθεί τον φάκελο:
 
 ```

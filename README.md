@@ -29,6 +29,20 @@ Docker must be running: the AppHost starts PostgreSQL as a container. Each servi
 dotnet run --project platform\Evolve.AppHost
 ```
 
+The API endpoints have no authentication yet (it arrives with Keycloak), so do not deploy this version.
+
+## Tests
+
+Unit tests need only the .NET SDK. The integration tests start the whole system through the AppHost once, so Docker must be running.
+
+```powershell
+dotnet test --project tests/Members/Evolve.Members.Domain.Tests
+dotnet test --project tests/Members/Evolve.Members.Application.Tests
+dotnet test --project tests/Integration/Evolve.Integration.Tests
+```
+
+Background: [ADR 0006](docs/adr/0006-xunit-v3-microsoft-testing-platform-v2.md).
+
 ## Database migrations
 
 Each service has a `MigrationService` that applies pending migrations and exits. The AppHost runs it before the API, so there is no manual `database update`.
