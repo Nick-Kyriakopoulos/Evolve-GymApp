@@ -14,6 +14,7 @@
 * **Framework:** xUnit v3, μέσω του πακέτου `xunit.v3.mtp-v2` (έκδοση στο `Directory.Packages.props`, ADR 0005).
 * **Πλατφόρμα:** MTP v2. Το `global.json` (ADR 0003) περιέχει `"test": { "runner": "Microsoft.Testing.Platform" }`, ώστε το `dotnet test` του .NET 10 SDK να τρέχει σε λειτουργία MTP.
 * **Test projects:** `OutputType` σε `Exe`, χωρίς τα πακέτα `Microsoft.NET.Test.Sdk` και `xunit.runner.visualstudio`, αφού το VSTest δεν χρησιμοποιείται. Ζουν στο `tests/` ανά service (ADR 0001) και κληρονομούν τις ρυθμίσεις του `tests/Directory.Build.props` (ADR 0004).
+* **Ονόματα tests (προσθήκη 15/12/2026):** `<Μέθοδος>_<Συνθήκη>_<Αποτέλεσμα>`, π.χ. `Create_AgeIs14_ThrowsGuardianRequired`. Όταν ένα test αποτυγχάνει, το όνομα λέει τι δοκιμάστηκε, πότε και τι αναμενόταν. Είναι η πιο διαδεδομένη σειρά στο .NET. Τα tests κάθε aggregate μπαίνουν σε φάκελο ίδιο με του Domain (`Members/MemberTests.cs`). Απορρίφθηκαν: η σειρά μέθοδος, αποτέλεσμα, `When`, συνθήκη (`Create_Throws_GuardianRequired_When_Age_Is_14`), ισοδύναμη σε πληροφορία αλλά λιγότερο συνηθισμένη, και τα ελεύθερα ονόματα, που δεν εξηγούν μια αποτυχία. Το προγενέστερο `Members_Api_Accepts_Requests_When_System_Starts` μετονομάζεται όταν αλλάξει το integration test για το πρώτο endpoint με βάση.
 
 ## Εναλλακτικές που εξετάστηκαν
 
