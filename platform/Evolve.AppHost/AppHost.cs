@@ -1,5 +1,8 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
+// Ζώνη ώρας του γυμναστηρίου: μία φορά εδώ, για όποιο service υπολογίζει το «σήμερα» (ADR 0011)
+const string gymTimeZone = "Europe/Athens";
+
 var postgres = builder.AddPostgres("postgres");
 
 // Χρήστης του Api: μόνο δεδομένα (ADR 0013)
@@ -54,6 +57,7 @@ var membersMigrations = builder.AddDotnetProject(
 builder.AddDotnetProject("members-api", "../../services/Members/Evolve.Members.Api/Evolve.Members.Api.csproj")
     .WithHttpEndpoint()
     .WithReference(membersDbConnection, connectionName: "members-db")
+    .WithEnvironment("Gym__TimeZone", gymTimeZone)
     .WaitForCompletion(membersMigrations);
 
 builder.Build().Run();
