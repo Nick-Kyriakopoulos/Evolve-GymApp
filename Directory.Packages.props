@@ -20,6 +20,12 @@
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="$(AspireVersion)" />
     <PackageVersion Include="Aspire.Hosting.Testing" Version="$(AspireVersion)" />
     <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="$(AspireVersion)" />
+    <!-- Ονόματα snake_case στη βάση. Η κύρια έκδοση ακολουθεί τον EF Core: η 11 απαιτεί EF Core 11 -->
+    <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
+    <!-- Το αναφέρει το Application για το DbSet (ADR 0002). Ίδια έκδοση με αυτήν που φέρνει το Aspire.Npgsql στο Infrastructure: ελέγχεται σε κάθε αναβάθμιση του Aspire -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
+    <!-- Χρειάζεται στο dotnet ef για να γράφει migrations. Πάντα ίδια έκδοση με τον EF Core -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.10.0" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.10.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.18.0" />

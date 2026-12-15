@@ -19,6 +19,7 @@
     <Project Path="services/Members/Evolve.Members.Application/Evolve.Members.Application.csproj" />
     <Project Path="services/Members/Evolve.Members.Domain/Evolve.Members.Domain.csproj" />
     <Project Path="services/Members/Evolve.Members.Infrastructure/Evolve.Members.Infrastructure.csproj" />
+    <Project Path="services/Members/Evolve.Members.MigrationService/Evolve.Members.MigrationService.csproj" />
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/Integration/">

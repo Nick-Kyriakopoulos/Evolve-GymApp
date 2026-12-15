@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
+    <ProjectReference Include="..\Evolve.Members.Infrastructure\Evolve.Members.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\platform\Evolve.ServiceDefaults\Evolve.ServiceDefaults.csproj" />
   </ItemGroup>
 </Project>

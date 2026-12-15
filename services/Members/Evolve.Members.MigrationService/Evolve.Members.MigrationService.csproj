@@ -1,0 +1,13 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <ItemGroup>
+    <!-- PrivateAssets: εργαλείο για τον developer, δεν περνά σε όποιον αναφέρει αυτό το project -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\platform\Evolve.ServiceDefaults\Evolve.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\Evolve.Members.Infrastructure\Evolve.Members.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
