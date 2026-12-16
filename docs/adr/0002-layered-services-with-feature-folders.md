@@ -43,6 +43,8 @@ Evolve.Classes.Application/
 * **Static μέθοδος με τις εξαρτήσεις ως παραμέτρους:** χωρίς WolverineFx, το endpoint θα έπρεπε να ζητά το ίδιο το `DbContext` και να το περνά στον handler. Γλιτώνει τη δημιουργία ενός αντικειμένου ανά κλήση, κέρδος αμελητέο δίπλα σε ένα query.
 * **WolverineFx από το πρώτο endpoint:** η ανάγνωση δεν στέλνει event, άρα θα πρόσθετε framework χωρίς όφελος ακόμα.
 
+**Αλλαγή στις 16 Δεκεμβρίου 2026 ([ADR 0014](0014-wolverinefx-rabbitmq-and-outbox.md)):** οι handlers των commands καλούνται πλέον μέσω του WolverineFx και δεν δηλώνονται στο DI. Δεν καλούν `SaveChangesAsync`, άρα όσοι δεν περιμένουν τίποτα άλλο είναι σύγχρονοι, με μέθοδο `Handle`. Για τους handlers των queries ισχύουν τα παραπάνω χωρίς αλλαγή.
+
 Κόστος: κάθε handler δηλώνεται στο DI (Dependency Injection) με μία γραμμή στο `Add<Service>Application`. Αν ξεχαστεί, το λάθος φαίνεται στην εκτέλεση και όχι στο build.
 
 Μέσα στο Domain ο κώδικας οργανώνεται **ανά aggregate** (προσθήκη 12 Δεκεμβρίου 2026, με το πρώτο αρχείο κώδικα): κάθε aggregate έχει δικό του φάκελο, με την κύρια entity και τα δικά του value objects ή enums. Ό,τι χρησιμοποιούν όλα τα aggregates του service (π.χ. το `DomainException` του [ADR 0011](0011-domain-model-identity-validation-time.md)) μένει στη ρίζα. Το namespace ακολουθεί τον φάκελο:
@@ -65,6 +67,8 @@ Evolve.Members.Domain/
 Αιτιολόγηση: το `DbSet` υλοποιεί ήδη το Repository pattern και το `DbContext` το Unit of Work. Ένα repository από πάνω θα ήταν αφαίρεση πάνω σε αφαίρεση. Τα handlers ελέγχονται ούτως ή άλλως με πραγματική PostgreSQL, αφού ο ερευνητικός πυρήνας βασίζεται σε μηχανισμούς της βάσης (exclusion constraint, `SELECT FOR UPDATE`).
 
 **Προϋπόθεση:** η απόφαση ισχύει υπό την επιφύλαξη επαλήθευσης στο walking skeleton. Η πολιτική `AutoApplyTransactions` του WolverineFx ενεργοποιεί τη transactional middleware (και μαζί την εγγραφή στο outbox μέσα στο ίδιο transaction) μόνο όταν το handler έχει εξάρτηση από `DbContext`. Ένα handler που δέχεται `IClassesDbContext` ενδέχεται να μην αναγνωρίζεται. Η επαλήθευση: ένα handler του Members με `IMembersDbContext`, έλεγχος του κώδικα που παράγει το WolverineFx για το handler. Αν δεν εφαρμόζεται transaction, δοκιμάζεται ρητή δήλωση (π.χ. `[Transactional]`). Μόνο αν αποτύχει και αυτό, η απόφαση επανεξετάζεται.
+
+**Η προϋπόθεση επιβεβαιώθηκε στις 16 Δεκεμβρίου 2026.** Το WolverineFx δέχεται ρητή δήλωση του interface με `WithDbContextAbstraction<IMembersDbContext, MembersDbContext>()`, στο Infrastructure. Η επαλήθευση έγινε αφαιρώντας το `SaveChangesAsync` από τον `RegisterMemberHandler`: το integration test που γράφει ένα μέλος και το ξαναδιαβάζει πέρασε, άρα την αποθήκευση την έκανε η transactional middleware. Αυτό αντικαθιστά τον έλεγχο του παραγόμενου κώδικα. Λεπτομέρειες στο [ADR 0014](0014-wolverinefx-rabbitmq-and-outbox.md).
 
 ## Εναλλακτικές που εξετάστηκαν
 

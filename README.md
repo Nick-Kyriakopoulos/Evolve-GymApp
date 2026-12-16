@@ -21,7 +21,7 @@ The SDK folder must match `global.json` and the `aspire.cli` version must match 
 
 ### Prerequisites
 
-Docker must be running: the AppHost starts PostgreSQL as a container. Each service has two database roles instead of the `postgres` superuser: the API role only reads and writes data, the migrator role owns the tables. The role passwords are generated on the first run and stored in the AppHost user secrets, so nothing secret is committed. Background: [ADR 0009](docs/adr/0009-postgresql-database-role-per-service.md), [ADR 0013](docs/adr/0013-database-naming-and-migration-worker.md).
+Docker must be running: the AppHost starts PostgreSQL and RabbitMQ as containers. Each service has two database roles instead of the `postgres` superuser: the API role only reads and writes data, the migrator role owns the tables. The role passwords are generated on the first run and stored in the AppHost user secrets, so nothing secret is committed. Background: [ADR 0009](docs/adr/0009-postgresql-database-role-per-service.md), [ADR 0013](docs/adr/0013-database-naming-and-migration-worker.md), [ADR 0014](docs/adr/0014-wolverinefx-rabbitmq-and-outbox.md).
 
 ### Start
 
@@ -45,7 +45,7 @@ Background: [ADR 0006](docs/adr/0006-xunit-v3-microsoft-testing-platform-v2.md).
 
 ## Database migrations
 
-Each service has a `MigrationService` that applies pending migrations and exits. The AppHost runs it before the API, so there is no manual `database update`.
+Each service has a `MigrationService` that applies pending migrations, creates the WolverineFx message tables and exits. The AppHost runs it before the API, so there is no manual `database update`.
 
 To add a migration after a model change (Members as the example, from the repo root):
 
