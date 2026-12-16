@@ -3,6 +3,7 @@
 * **Κατάσταση:** Αποδεκτή
 * **Ημερομηνία:** 2026-10-31
 * **Ενημέρωση 2026-11-21:** προστέθηκε ο φάκελος `tests/Integration/` για τα tests του συστήματος (κανόνας και εναλλακτική παρακάτω)
+* **Ενημέρωση 2026-12-17:** ο κανόνας απομόνωσης απέκτησε εξαίρεση για τα contracts των events ([ADR 0015](0015-event-contracts-project-per-service.md))
 
 ## Πλαίσιο
 
@@ -32,8 +33,8 @@ docs/adr/                     Architecture Decision Records
 * Τα tests βρίσκονται στον φάκελο `tests/` της ρίζας και καθρεφτίζουν τη δομή του `services/`.
 * Εξαίρεση: τα tests που ξεκινούν το AppHost με `Aspire.Hosting.Testing` ελέγχουν όλο το σύστημα και όχι ένα service. Ζουν σε **ένα** project, το `tests/Integration/Evolve.Integration.Tests`, με φακέλους ανά service ή ροή, και μοιράζονται μία εκκίνηση του AppHost ανά εκτέλεση. Είναι το μόνο test project που αναφέρει το AppHost. Tests ενός service που δεν χρειάζονται το AppHost (π.χ. με δική τους βάση σε container) μένουν στο `tests/<Service>/`.
 * Οι solution folders του `Evolve.slnx` καθρεφτίζουν τους φακέλους του δίσκου.
-* Κανένα project ενός service δεν αναφέρει (project reference) project άλλου service. Τα services επικοινωνούν μόνο μέσω HTTP ή events.
-* Ο φάκελος δηλώνει ποιος επιτρέπεται να εξαρτάται από ποιον. Το `services/` περιέχει μόνο domain services και ο παραπάνω κανόνας ισχύει εκεί χωρίς εξαιρέσεις. Το `platform/` περιέχει ό,τι δεν έχει domain και επιτρέπεται να γνωρίζει πολλά services: το AppHost τα ξεκινά όλα και το Realtime ακούει events από όλα.
+* Κανένα project ενός service δεν αναφέρει (project reference) project άλλου service, εκτός από το `Evolve.<Service>.Contracts` του, που περιέχει μόνο τη μορφή των events ([ADR 0015](0015-event-contracts-project-per-service.md)). Τα services επικοινωνούν μόνο μέσω HTTP ή events.
+* Ο φάκελος δηλώνει ποιος επιτρέπεται να εξαρτάται από ποιον. Το `services/` περιέχει μόνο domain services και ο παραπάνω κανόνας ισχύει εκεί με μοναδική εξαίρεση τα `Contracts`. Το `platform/` περιέχει ό,τι δεν έχει domain και επιτρέπεται να γνωρίζει πολλά services: το AppHost τα ξεκινά όλα και το Realtime ακούει events από όλα.
 
 ## Εναλλακτικές που εξετάστηκαν
 
@@ -49,4 +50,4 @@ docs/adr/                     Architecture Decision Records
 * **Θετικές:** μια αλλαγή που αγγίζει πολλά services γίνεται σε ένα commit, οι κανόνες build και οι εκδόσεις πακέτων ορίζονται σε ένα σημείο, ένα pipeline CI (Continuous Integration) καλύπτει όλο το σύστημα και τα ADRs βρίσκονται δίπλα στον κώδικα που περιγράφουν.
 * **Αρνητικές (tests συστήματος):** το `Evolve.Integration.Tests` μεγαλώνει με κάθε service, και για να τρέξουν μόνο τα tests ενός service χρειάζεται φίλτρο (namespace ή trait).
 * **Αρνητικές:** ο κοινός χώρος κάνει εύκολη την παραβίαση των ορίων: τίποτα στο MSBuild δεν εμποδίζει ένα project του Members να αναφέρει project του Classes. Ο κανόνας της ενότητας Απόφαση πρέπει να ελέγχεται, αρχικά στο code review και αργότερα με architecture tests. Επίσης, χωρίς path filters το CI θα κάνει build όλο το σύστημα σε κάθε αλλαγή.
-* **Ανοιχτό:** το πού ζουν τα contracts των events που μοιράζονται τα services (κοινό project ή αντίγραφο ανά καταναλωτή) θα αποφασιστεί με το πρώτο event, σε ξεχωριστό ADR.
+* ~~**Ανοιχτό:** το πού ζουν τα contracts των events~~ **Αποφασίστηκε στις 17/12/2026:** ένα project ανά service ([ADR 0015](0015-event-contracts-project-per-service.md)).

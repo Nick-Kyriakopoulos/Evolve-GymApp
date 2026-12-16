@@ -34,13 +34,13 @@
 
 ### 3. ServiceDefaults και κανόνας εξαρτήσεων
 
-Οι κοινές ρυθμίσεις κάθε service (OpenTelemetry, health checks, service discovery, resilience στους `HttpClient`) ζουν σε ένα project, το `platform/Evolve.ServiceDefaults`, που τα services αναφέρουν ως project reference. Το `Extensions.cs` είναι αυτούσιο από το template της 13.6.5.
+Οι κοινές ρυθμίσεις κάθε service (OpenTelemetry, health checks, service discovery, resilience στους `HttpClient`) ζουν σε ένα project, το `platform/Evolve.ServiceDefaults`, που τα services αναφέρουν ως project reference. Το `Extensions.cs` είναι αυτούσιο από το template της 13.6.5. **Από τις 17/12/2026** έχει δύο προσθήκες, τις πηγές tracing και metrics του WolverineFx ([ADR 0014](0014-wolverinefx-rabbitmq-and-outbox.md)).
 
 Τέσσερις κανόνες εξαρτήσεων, ρητά ανοιχτοί σε αναθεώρηση:
 
 1. Μόνο το layer Api ενός service (ADR 0002) αναφέρει το ServiceDefaults. Επανεξέταση στο πρώτο service με βάση. **Η επανεξέταση έγινε στις 11/12/2026 ([ADR 0010](0010-aspire-client-integrations-in-infrastructure.md)): ο κανόνας ισχύει χωρίς αλλαγή.** **Επέκταση στις 15/12/2026 ([ADR 0013](0013-database-naming-and-migration-worker.md)):** το αναφέρει και το MigrationService, που είναι κι αυτό εκτελέσιμο πρόγραμμα. Application, Domain και Infrastructure εξακολουθούν να μην το αναφέρουν.
 2. Το ServiceDefaults είναι το μόνο project του `platform/` που επιτρέπεται να αναφέρεται από service. Επανεξέταση αν το Realtime χρειαστεί κάτι κοινό.
-3. Το ServiceDefaults δεν αναφέρει κανένα project και δεν περιέχει domain, contracts ή κοινά DTOs (Data Transfer Objects). Επανεξέταση στο πρώτο event.
+3. Το ServiceDefaults δεν αναφέρει κανένα project και δεν περιέχει domain, contracts ή κοινά DTOs (Data Transfer Objects). Επανεξετάστηκε στο πρώτο event (17/12/2026) και παραμένει: τα contracts ζουν σε δικό τους project ανά service ([ADR 0015](0015-event-contracts-project-per-service.md)).
 4. Το AppHost αναφέρει τα Api projects, το Gateway και το Realtime.
 
 ### 4. Template και θέση του `aspire.config.json`

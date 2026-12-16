@@ -19,7 +19,7 @@
 Κάθε service αποτελείται από τέσσερα projects, με εξαρτήσεις μόνο προς τα μέσα:
 
 * **Domain:** entities και επιχειρησιακοί κανόνες. Δεν εξαρτάται από κανένα άλλο project ή framework.
-* **Application:** use cases. Εξαρτάται από το Domain και από το πακέτο του EF Core (όχι από τον PostgreSQL provider, βλ. «Πρόσβαση σε δεδομένα»).
+* **Application:** use cases. Εξαρτάται από το Domain και από το πακέτο του EF Core (όχι από τον PostgreSQL provider, βλ. «Πρόσβαση σε δεδομένα»). Από τις 17 Δεκεμβρίου 2026 και από τα `Contracts` των events που δημοσιεύει ή ακούει ([ADR 0015](0015-event-contracts-project-per-service.md)).
 * **Infrastructure:** EF Core (Entity Framework Core), PostgreSQL, WolverineFx. Υλοποιεί τα interfaces του Application.
 * **Api:** endpoints και σύνθεση των παραπάνω.
 
