@@ -1,5 +1,4 @@
 using Evolve.Members.Application.Members.GetMember;
-using Evolve.Members.Application.Members.RegisterMember;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -23,7 +22,6 @@ public static class MembersApplicationExtensions
 
         // Scoped, όπως το DbContext που χρησιμοποιεί: ένας ανά request
         services.AddScoped<GetMemberHandler>();
-        services.AddScoped<RegisterMemberHandler>();
 
         return services;
     }

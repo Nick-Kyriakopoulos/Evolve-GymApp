@@ -11,6 +11,8 @@
   <PropertyGroup>
     <!-- Κοινή έκδοση για όλα τα πακέτα Aspire.*, που αναβαθμίζονται πάντα μαζί. Με AspireCliInvocationMode=DnxPinned στο AppHost, η ίδια τιμή ορίζει και την έκδοση του aspire.cli που τρέχει το dotnet run -->
     <AspireVersion>17.0.1</AspireVersion>
+    <!-- Κοινή έκδοση για όλα τα πακέτα WolverineFx.*. Η 7 απαιτεί Npgsql 11, ενώ ο EF Core 10 πάει με Npgsql 10 -->
+    <WolverineVersion>6.68.4</WolverineVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -18,6 +20,7 @@
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="$(AspireVersion)" />
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="$(AspireVersion)" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="$(AspireVersion)" />
+    <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="$(AspireVersion)" />
     <PackageVersion Include="Aspire.Hosting.Testing" Version="$(AspireVersion)" />
     <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="$(AspireVersion)" />
     <!-- Ονόματα snake_case στη βάση. Η κύρια έκδοση ακολουθεί τον EF Core: η 11 απαιτεί EF Core 11 -->
@@ -34,5 +37,9 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.18.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.18.0" />
     <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.2" />
+    <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.Postgresql" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.RabbitMQ" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="$(WolverineVersion)" />
   </ItemGroup>
 </Project>

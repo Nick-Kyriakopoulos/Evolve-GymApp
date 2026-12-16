@@ -3,6 +3,8 @@ using Evolve.Members.Application.Members.RegisterMember;
 
 using Microsoft.AspNetCore.Http.HttpResults;
 
+using Wolverine;
+
 namespace Evolve.Members.Api.Members;
 
 public static class MemberEndpoints
@@ -44,7 +46,7 @@ public static class MemberEndpoints
     // Το request έρχεται από το σώμα (JSON)
     private static async Task<Results<Created<RegisterMemberResponse>, ProblemHttpResult>> RegisterMemberAsync(
         RegisterMemberRequest request,
-        RegisterMemberHandler handler,
+        IMessageBus bus,
         CancellationToken cancellationToken)
     {
         // Αν η ημερομηνία υπάρχει, μπαίνει στο dateOfBirth ως κανονικό DateOnly
@@ -62,7 +64,9 @@ public static class MemberEndpoints
             request.LastName ?? string.Empty,
             dateOfBirth);
 
-        Guid id = await handler.HandleAsync(command, cancellationToken);
+        // Το WolverineFx βρίσκει τον handler από τον τύπο του command και τον τυλίγει σε transaction.
+        // InvokeAsync: εκτέλεση τώρα, στο ίδιο request, και αναμονή για το αποτέλεσμα
+        Guid id = await bus.InvokeAsync<Guid>(command, cancellationToken);
 
         // 201 με header Location: πού θα βρει ο client το νέο μέλος
         return TypedResults.Created($"/members/{id}", new RegisterMemberResponse(id));

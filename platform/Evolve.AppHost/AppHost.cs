@@ -5,6 +5,12 @@ const string gymTimeZone = "Europe/Athens";
 
 var postgres = builder.AddPostgres("postgres");
 
+// Ο broker που μεταφέρει τα events ανάμεσα στα services.
+// Ένας για όλα, σε αντίθεση με τις βάσεις: η δουλειά του είναι να τα συνδέει
+var rabbitmq = builder.AddRabbitMQ("rabbitmq")
+    // Σελίδα διαχείρισης στον browser: βλέπουμε ουρές και μηνύματα όσο αναπτύσσουμε
+    .WithManagementPlugin();
+
 // Χρήστης του Api: μόνο δεδομένα (ADR 0013)
 var membersDbPassword = builder.AddParameter(
     "members-db-password",
@@ -58,6 +64,16 @@ builder.AddDotnetProject("members-api", "../../services/Members/Evolve.Members.A
     .WithHttpEndpoint()
     .WithReference(membersDbConnection, connectionName: "members-db")
     .WithEnvironment("Gym__TimeZone", gymTimeZone)
+    // Ίδιο περιβάλλον με το AppHost: Development τοπικά και στα tests.
+    // Χωρίς αυτό το Api τρέχει σε Production, γιατί δεν έχει launchSettings.json
+    .WithEnvironment("ASPNETCORE_ENVIRONMENT", builder.Environment.EnvironmentName)
+    // Healthy σημαίνει πλέον «απαντά και βλέπει τη βάση», όχι απλώς «ξεκίνησε η διεργασία»
+    .WithHttpHealthCheck("/health")
+    // Δίνει στο Api το ConnectionStrings:rabbitmq, με διεύθυνση, χρήστη και password
+    .WithReference(rabbitmq)
+    // Για ομαλή τοπική εκκίνηση. Στην παραγωγή ο broker μπορεί να πέσει οποιαδήποτε στιγμή:
+    // εκεί μας προστατεύει το outbox, όχι η σειρά εκκίνησης
+    .WaitFor(rabbitmq)
     .WaitForCompletion(membersMigrations);
 
 builder.Build().Run();
