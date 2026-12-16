@@ -17,6 +17,7 @@
   <Folder Name="/services/Members/">
     <Project Path="services/Members/Evolve.Members.Api/Evolve.Members.Api.csproj" />
     <Project Path="services/Members/Evolve.Members.Application/Evolve.Members.Application.csproj" />
+    <Project Path="services/Members/Evolve.Members.Contracts/Evolve.Members.Contracts.csproj" />
     <Project Path="services/Members/Evolve.Members.Domain/Evolve.Members.Domain.csproj" />
     <Project Path="services/Members/Evolve.Members.Infrastructure/Evolve.Members.Infrastructure.csproj" />
     <Project Path="services/Members/Evolve.Members.MigrationService/Evolve.Members.MigrationService.csproj" />

@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Μόνο η μορφή των events. Κανένα πακέτο και καμία αναφορά: ό,τι μπει εδώ περνά και στα services που ακούν (ADR 0015) -->
+</Project>

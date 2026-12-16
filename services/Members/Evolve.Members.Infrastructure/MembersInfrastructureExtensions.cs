@@ -1,4 +1,5 @@
 using Evolve.Members.Application;
+using Evolve.Members.Contracts;
 using Evolve.Members.Infrastructure.Persistence;
 
 using JasperFx;
@@ -47,7 +48,28 @@ public static class MembersInfrastructureExtensions
             // Οι handlers είναι στο Application, όχι στο project που ξεκινά
             options.Discovery.IncludeAssembly(typeof(IMembersDbContext).Assembly);
 
-            options.UseRabbitMqUsingNamedConnection(BrokerConnectionName);
+            options.UseRabbitMqUsingNamedConnection(BrokerConnectionName)
+                // Δημιουργεί στο RabbitMQ όποιο exchange λείπει
+                .AutoProvision()
+                // Το μήνυμα φεύγει από το outbox μόνο αφού το RabbitMQ επιβεβαιώσει ότι το παρέλαβε.
+                // Χρειάζονται και τα δύο: το πρώτο ζητά επιβεβαίωση, το δεύτερο την περιμένει
+                .ConfigureChannelCreation(channel =>
+                {
+                    channel.PublisherConfirmationsEnabled = true;
+                    channel.PublisherConfirmationTrackingEnabled = true;
+                });
+
+            // Ένα exchange ανά event. Το όνομα βγαίνει από τον τύπο, ώστε αποστολέας
+            // και παραλήπτες να μη γράφουν το ίδιο κείμενο με το χέρι
+            options.PublishMessage<MemberRegistered>()
+                .ToRabbitExchange(typeof(MemberRegistered).FullName!);
+
+            // Κάθε μήνυμα που φεύγει γράφεται πρώτα στη βάση, στο ίδιο transaction με τα δεδομένα.
+            // Ισχύει για όλα, ώστε να μην ξεχαστεί σε επόμενο event
+            options.Policies.UseDurableOutboxOnAllSendingEndpoints();
+            
+            // Εσωτερικός έλεγχος του WolverineFx κάθε 10 δευτερόλεπτα: θα γέμιζε το dashboard με άσχετα traces
+            options.Durability.NodeAssignmentHealthCheckTracingEnabled = false;
         });
 
         return builder;
